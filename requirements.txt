@@ -1,0 +1,16 @@
+# Analiza i modelowanie (src/, notebooki 02–03)
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+matplotlib>=3.8
+seaborn>=0.13
+
+# Pozyskanie danych i cechy przestrzenne (notebook 01)
+requests>=2.31
+pyproj>=3.6
+geopandas>=0.14
+shapely>=2.0
+osmnx>=1.9
+
+# Notebooki
+jupyter

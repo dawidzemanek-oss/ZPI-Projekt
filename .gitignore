@@ -1,0 +1,24 @@
+# System / edytory
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Surowe strony GML/GPKG z pobierania (duże; odtwarzane przez notebook 01)
+data/raw/rcn_pages/
+data/raw/osm/
+data/raw/osm_transport_schools/
+*.gml
+*.gml.gz
+*.gpkg
+cache/
+
+# Quarto
+reports/**/*_files/
+reports/**/.quarto/
