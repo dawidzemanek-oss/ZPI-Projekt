@@ -1,0 +1,157 @@
+---
+title: "Predykcja cen transakcyjnych mieszkań w Warszawie"
+subtitle: "Raport midterm · Zespołowy Projekt Analityczny 2026/27"
+author:
+  - "Zespół 6 – S.P.O.R.T.: Dawid Zemanek, Mateusz Ozga, Maksymilian Wrześniewski"
+date: last-modified
+date-format: "D.MM.YYYY"
+lang: pl
+format:
+  pdf:
+    toc: false
+    number-sections: true
+    colorlinks: true
+    geometry: margin=2.2cm
+    fig-pos: "H"
+---
+
+# Streszczenie {-}
+
+Sprawdzamy, czy dokładna lokalizacja i infrastruktura otoczenia poprawiają przewidywanie ceny mieszkania
+w Warszawie ponad to, co wynika z metrażu, liczby izb, piętra, dzielnicy i rodzaju rynku. Samodzielnie
+pobraliśmy 89 738 transakcji lokali mieszkalnych z lat 2023–2026 z Rejestru Cen Nieruchomości (usługa WFS
+Geoportalu) i połączyliśmy je z danymi OpenStreetMap (metro, sklepy, parki, szkoły, przystanki). Po audycie
+jakości pozostało 87 191 wiarygodnych transakcji. EDA pokazuje silne zróżnicowanie cen między dzielnicami
+(11,1–20,4 tys. zł/m²) oraz spadek ceny za m² wraz z odległością od metra i centrum (r Spearmana −0,46 i −0,49).
+Na niezależnym roku testowym 2025 najlepszy model (Random Forest z cechami otoczenia) osiąga MAE 126 tys. zł
+i R² = 0,825, wobec 309 tys. zł dla baseline'u. Dodanie cech lokalizacji i otoczenia obniża błąd modeli
+drzewiastych o 11–13%, co potwierdza główną hipotezę. W drugiej połowie projektu oddzielimy efekt samej
+lokalizacji od infrastruktury, wdrożymy tracking eksperymentów (MLflow) i interpretację SHAP, aby sformułować
+rekomendację dla klienta.
+
+# Problem badawczy i pytania analityczne
+
+Klient – osoba wyceniająca mieszkania lub inwestor indywidualny – chce wiedzieć, ile w cenie mieszkania
+„kosztuje” jego otoczenie i na ile dane o okolicy pozwalają trafniej wycenić lokal.
+
+**Główne pytanie badawcze.** Czy uwzględnienie danych o dokładnej lokalizacji i infrastrukturze otoczenia
+poprawia dokładność przewidywania ceny transakcyjnej mieszkań w Warszawie w porównaniu z modelem opartym
+wyłącznie na parametrach lokalu, dzielnicy i rodzaju rynku?
+
+| # | Hipoteza | Status |
+|---|---|---|
+| H1 | Cechy lokalizacji i otoczenia obniżają MAE na danych testowych. | potwierdzona dla modeli drzewiastych |
+| H2 | Cena za m² maleje z odległością od metra i od centrum. | potwierdzona |
+| H3 | Ceny za m² na rynku pierwotnym i wtórnym różnią się, a różnica zależy od dzielnicy. | potwierdzona opisowo |
+
+**Kryterium sukcesu:** model rozszerzony jest wyraźnie lepszy od baseline'u, a dla tego samego algorytmu ma
+niższe MAE niż wariant podstawowy na niezależnym okresie testowym; wynik przekładamy na zrozumiałą rekomendację.
+
+Temat zmieniliśmy w połowie listopada (wcześniej: przewaga własnego boiska w piłce nożnej) – tamte dane
+pochodziły z gotowych zbiorów, wyłączonych w zasadach przedmiotu. Kraków zastąpiliśmy Warszawą, bo usługa RCN
+nie zwracała rekordów dla TERYT Krakowa.
+
+# Dane
+
+| Źródło | Metoda | Wynik |
+|---|---|---|
+| Rejestr Cen Nieruchomości, WFS Geoportalu, warstwa `ms:lokale` | filtr FES: TERYT 1465, lokale mieszkalne, akty 2023–2026; stronicowanie po 500 | 89 738 rekordów, 0 duplikatów `gid` |
+| Granice 18 dzielnic (ArcGIS REST) | złączenie przestrzenne | 100% lokali z dzielnicą |
+| OpenStreetMap, Overpass API (`osmnx`) | siatka 3×3, ponawianie przy błędach 502 | 18 710 sklepów, 474 parki, 979 szkół, 5 305 przystanków, 38 obiektów stacji metra |
+
+Kluczowe cechy: cena lokalu (cel), powierzchnia, liczba izb, kondygnacja, data aktu, dzielnica, rodzaj rynku,
+współrzędne oraz odległość od centrum i metra, liczba sklepów (500 m), parków i szkół (1 km), przystanków (500 m).
+Pełny opis: `docs/slownik_zmiennych.md`.
+
+**Problemy jakościowe i ich rozwiązanie** (`docs/jakosc_danych.md`, kod: `src/preprocessing.py`):
+
+| Krok | Reguła | Pozostało | Usunięto |
+|---|---|---|---|
+| 0 | zbiór surowy | 89 738 | – |
+| 1 | tylko wolny rynek, znany rodzaj rynku, własność lokalu | 89 622 | 116 |
+| 2 | pełny udział `1/1` (sprzedaż udziałów zaniża cenę/m²) | 87 551 | 2 071 |
+| 3 | bez niejednoznacznych aktów wielolokalowych | 87 463 | 88 |
+| 4 | bez duplikatów (lokal, data, cena) | 87 452 | 11 |
+| 5 | powierzchnia 12–350 m², cena ≥ 80 tys. zł | 87 400 | 52 |
+| 6 | cena 4–45 tys. zł/m² | **87 191** | 209 |
+
+Jako cel przyjęliśmy cenę samego lokalu (`LOK_CENA_BRUTTO`), a nie cenę całego aktu, która w aktach
+wielolokalowych obejmuje też garaże i komórki. W trakcie prac wykryliśmy błąd: robocza kopia pliku w Colabie
+zawierała zdublowane wiersze, przez co 57 399 zwykłych transakcji odrzucano jako „pakiety z powieloną ceną”.
+Pipeline deduplikuje teraz rekordy po `gid` przed liczeniem lokali w akcie. Otwarte problemy: liczba izb = 0
+w 1 769 rekordach (prawdopodobnie brak danych), weryfikacja obiektów OSM (metro, gęstość sklepów).
+
+# Metodologia
+
+**Preprocessing** – `src/preprocessing.py`: wczytanie `data/raw/`, deduplikacja, konwersja typów, wyznaczenie
+`cena_lokalu` i `cena_m2`, sześć filtrów jakości, zapis do `data/processed/`. Skrypt jest deterministyczny
+(identyczny plik przy każdym uruchomieniu).
+
+**Inżynieria cech** – cechy przestrzenne liczone w układzie metrycznym EPSG:2180 z indeksem przestrzennym
+(STRtree): odległości od centrum i metra oraz liczba obiektów w promieniu. Każda cecha ma hipotezę
+uzasadniającą (`docs/slownik_zmiennych.md`). Data aktu jako liczba dni (`czas`) modeluje trend cen.
+
+**Modele** – `src/modeling.py`. Porównujemy dwa warianty cech:
+
+- *podstawowy*: powierzchnia, liczba izb, kondygnacja, czas, dzielnica, rodzaj rynku;
+- *rozszerzony*: + współrzędne, odległości od centrum i metra, sklepy, parki, szkoły, przystanki.
+
+Dla każdego wariantu: baseline (mediana ceny z treningu), regresja Ridge (zależności liniowe), Random Forest
+i Histogram Gradient Boosting (zależności nieliniowe, interakcje). Imputacja medianą, skalowanie i kodowanie
+one-hot są dopasowywane wyłącznie na zbiorze treningowym. Zmienne zawierające cenę (`cena_m2`, kwoty brutto, VAT)
+są jawnie wykluczone, aby uniknąć przecieku celu.
+
+**Walidacja** – podział czasowy ustalony przed oceną modeli: trening 2023–2024 (46 621 transakcji), test cały rok
+2025 (31 142); niepełny rok 2026 pominięty. Losowy podział pozwalałby modelowi „uczyć się z przyszłości”.
+Metryki: MAE (błąd w złotych, zrozumiały dla klienta), RMSE (kara za duże pomyłki), R², MAPE.
+
+# Wstępne wyniki
+
+## Eksploracja danych
+
+![Mediana ceny za m² według dzielnic. Najdroższe są Żoliborz, Śródmieście i Wola, najtańsze Wawer, Rembertów i Wesoła.](figures/dzielnice.pdf){width=85%}
+
+![Mediana ceny za m² w strefach odległości od najbliższej stacji metra: od 17,8 tys. zł/m² (< 500 m) do 12,7 tys. zł/m² (> 4 km).](figures/metro.pdf){width=85%}
+
+![Mediana ceny za m² w kwartałach według rodzaju rynku. Największy wzrost w 2024 r. (+18,7% r/r dla całego miasta). Pominięto 2026Q3 (dane do 4.08.2026); 2026Q2 jest niepełny.](figures/trend.pdf){width=85%}
+
+Rynek wtórny ma wyższą medianę ceny za m² (15,7 tys. zł) niż pierwotny (14,1 tys. zł) – nowe inwestycje
+powstają częściej w dzielnicach obrzeżnych (mediana odległości od centrum 7,4 km vs 5,9 km).
+
+## Modele
+
+| Model | Wariant | MAE [zł] | RMSE [zł] | R² | MAPE |
+|---|---|---:|---:|---:|---:|
+| Baseline (mediana) | – | 308 762 | 542 054 | −0,135 | 30,6% |
+| Ridge | podstawowy | 180 388 | 280 985 | 0,695 | 22,4% |
+| Random Forest | podstawowy | 144 635 | 243 043 | 0,772 | 15,6% |
+| Gradient boosting | podstawowy | 141 796 | 240 735 | 0,776 | 15,2% |
+| Ridge | rozszerzony | 180 595 | 277 934 | 0,702 | 22,7% |
+| **Random Forest** | **rozszerzony** | **126 021** | **212 820** | **0,825** | **13,8%** |
+| Gradient boosting | rozszerzony | 126 428 | 213 156 | 0,824 | 13,8% |
+
+: Wyniki na zbiorze testowym (transakcje z 2025 r.). Źródło: `reports/wyniki_modeli.csv`.
+
+![MAE modeli dla wariantu podstawowego i rozszerzonego na tle baseline'u.](figures/mae.pdf){width=85%}
+
+Cechy lokalizacji i otoczenia obniżają MAE o 12,9% (Random Forest) i 10,8% (Gradient boosting). Ridge nie
+korzysta z nich (−0,1%) – zależność ceny od odległości i gęstości infrastruktury jest nieliniowa. Porównanie
+mierzy łączny efekt współrzędnych i infrastruktury; ich rozdzielenie wymaga dodatkowego wariantu.
+
+# Plan na drugą połowę projektu
+
+| Termin | Zadanie |
+|---|---|
+| 06.12 | Tracking eksperymentów w MLflow; wariant pośredni (podstawowe + współrzędne); problem „izby = 0”; strojenie hiperparametrów; walidacja walk-forward (kwartały 2025) |
+| 19.12 | Interpretacja SHAP najlepszego modelu; mapa błędów wg dzielnic; draft raportu końcowego |
+| 10.01 | Rekomendacja dla klienta, prezentacja finalna, raport końcowy z sekcją „co zrobilibyśmy inaczej” |
+
+# Podział pracy w zespole
+
+> **TODO (zespół): potwierdzić i uzupełnić przed złożeniem – kto napisał które sekcje raportu.**
+
+| Osoba | Implementacja | Sekcje raportu |
+|---|---|---|
+| Mateusz Ozga | pobranie RCN (WFS), integracja z OSM i granicami dzielnic, cechy przestrzenne (`notebooks/01`) | TODO |
+| Dawid Zemanek | audyt i czyszczenie danych, EDA (`notebooks/02`), pipeline `src/preprocessing.py`, dokumentacja | TODO |
+| Maksymilian Wrześniewski | modele i schemat walidacji (`notebooks/03`, `src/modeling.py`) | TODO |
