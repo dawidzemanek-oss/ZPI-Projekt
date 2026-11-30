@@ -1,0 +1,8 @@
+Model,Wariant,MAE (zł),RMSE (zł),R²,MAPE (%)
+Baseline (mediana),—,308762.411,542054.304,-0.135,30.618
+Ridge,Podstawowy,180388.132,280984.733,0.695,22.392
+Random Forest,Podstawowy,144634.617,243043.486,0.772,15.621
+Gradient boosting,Podstawowy,141795.599,240735.331,0.776,15.166
+Ridge,Rozszerzony,180594.752,277934.056,0.702,22.737
+Random Forest,Rozszerzony,126021.141,212820.433,0.825,13.752
+Gradient boosting,Rozszerzony,126427.792,213156.26,0.824,13.79
