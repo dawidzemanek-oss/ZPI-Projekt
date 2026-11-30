@@ -20,16 +20,3 @@ Rodzaj wpisu: podsumowanie prac (nie protokół ze spotkania zespołu). Autor: D
 - Wyniki modeli przeliczone na poprawionym zbiorze (trening 46 621, test 31 142 transakcji). Wniosek się utrzymał:
   cechy lokalizacji i otoczenia obniżają MAE o 12,9% (Random Forest) i 10,8% (Gradient boosting); najlepsze MAE 126 021 zł.
 
-## Co blokuje / otwarte
-- Raport midterm: w Classroom zadanie „Lab_05 Midterm” ma status „Nieoddane (spóźnione)” (termin 21.11) – szkic w `reports/midterm/`, trzeba go uzupełnić, wyrenderować do PDF i złożyć.
-- Wpisy team logu ze spotkań 2–4 są szkicami odtworzonymi z historii repo – **każdy członek zespołu powinien uzupełnić pola TODO**.
-- Otwarte problemy jakościowe (liczba izb = 0 w 1 769 rekordach, weryfikacja OSM) – `docs/jakosc_danych.md`.
-- Zespół powinien zrobić `git pull` – zmieniły się nazwy notebooków i ścieżki do danych.
-
-## Zadania do Spotkania 6 (05–06.12.2026)
-| Kto | Co | Termin |
-|---|---|---|
-| TODO | Uzupełnić szkice team logu 2–4 | 04.12 |
-| TODO | Dokończyć i złożyć raport midterm (PDF) | jak najszybciej |
-| TODO | MLflow: logowanie eksperymentów z `src/modeling.py` | 06.12 |
-| TODO | Problem „izby = 0” – decyzja i wpływ na MAE | 06.12 |
