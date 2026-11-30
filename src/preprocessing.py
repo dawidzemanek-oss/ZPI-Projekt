@@ -78,9 +78,10 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     n0 = len(df)
 
     def step(d: pd.DataFrame, name: str) -> pd.DataFrame:
-        prev = log[-1]["pozostalo"] if log else n0
-        log.append({"krok": name, "pozostalo": len(d), "usunieto": prev - len(d),
-                    "procent_poczatku": round(100 * len(d) / n0, 2)})
+        prev = log[-1]["Pozostalo_wierszy"] if log else n0
+        log.append({"Etap_czyszczenia": name, "Pozostalo_wierszy": len(d),
+                    "Usunieto_w_kroku": prev - len(d),
+                    "Procent_poczatku_%": round(100 * len(d) / n0, 2)})
         return d
 
     d = step(df, "0. Zbiór surowy")

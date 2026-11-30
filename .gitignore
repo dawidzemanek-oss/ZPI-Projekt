@@ -22,3 +22,11 @@ cache/
 # Quarto
 reports/**/*_files/
 reports/**/.quarto/
+
+# Pośrednie pliki z notebooka 01 (odtwarzalne); w repo zostaje tylko wynik końcowy
+data/raw/raw/
+data/raw/rcn_pages/
+data/raw/warszawa_mieszkania_2023_2026.csv
+data/raw/warszawa_mieszkania_geo.csv
+data/raw/warszawa_mieszkania_dzielnice.csv
+data/raw/warszawa_mieszkania_osm.csv
