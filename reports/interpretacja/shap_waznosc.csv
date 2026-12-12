@@ -1,0 +1,15 @@
+Cecha,Średni |SHAP| (zł),Grupa
+LOK_POW_UZYT,251330.0,lokal i czas
+czas,73340.0,lokal i czas
+distance_center_km,67057.0,położenie
+distance_metro_m,53075.0,infrastruktura
+rynek,44942.0,lokal i czas
+latitude,34397.0,położenie
+district,22369.0,położenie
+liczba_izb,16798.0,lokal i czas
+parks_1000m,13872.0,infrastruktura
+longitude,12349.0,położenie
+schools_1000m,11528.0,infrastruktura
+LOK_NR_KOND,9161.0,lokal i czas
+shops_500m,6412.0,infrastruktura
+bus_stops_500m,5960.0,infrastruktura

@@ -1,8 +1,11 @@
-Model,Wariant,MAE (zł),RMSE (zł),R²,MAPE (%)
-Baseline (mediana),—,308762.411,542054.304,-0.135,30.618
-Ridge,Podstawowy,180388.132,280984.733,0.695,22.392
-Random Forest,Podstawowy,144634.617,243043.486,0.772,15.621
-Gradient boosting,Podstawowy,141795.599,240735.331,0.776,15.166
-Ridge,Rozszerzony,180594.752,277934.056,0.702,22.737
-Random Forest,Rozszerzony,126021.141,212820.433,0.825,13.752
-Gradient boosting,Rozszerzony,126427.792,213156.26,0.824,13.79
+Model,Wariant,MAE (zł),RMSE (zł),R²,MAPE (%),MedAE (zł)
+Baseline (mediana),—,308762.411,542054.304,-0.135,30.618,178594.84
+Ridge,Podstawowy,177235.95,276717.108,0.704,22.013,126484.987
+Random Forest,Podstawowy,144507.388,243461.634,0.771,15.629,92361.455
+Gradient boosting,Podstawowy,141078.747,239742.881,0.778,15.217,90050.534
+Ridge,Pośredni,178250.774,274431.175,0.709,22.415,129906.675
+Random Forest,Pośredni,126508.622,214326.73,0.823,13.763,80672.18
+Gradient boosting,Pośredni,125574.222,212888.987,0.825,13.593,81236.821
+Ridge,Rozszerzony,177539.007,273574.459,0.711,22.375,128557.436
+Random Forest,Rozszerzony,125941.083,213185.031,0.824,13.733,81452.415
+Gradient boosting,Rozszerzony,125135.161,212036.101,0.826,13.587,82367.348
