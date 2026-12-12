@@ -1,6 +1,6 @@
 # Słownik zmiennych
 
-Zbiór: `data/processed/warszawa_mieszkania_clean.csv` (87 191 × 46). Kolumny z prefiksami `TRAN_`, `DOK_`,
+Zbiór: `data/processed/warszawa_mieszkania_clean.csv` (87 191 × 47, tworzony przez `src/preprocessing.py`). Kolumny z prefiksami `TRAN_`, `DOK_`,
 `NIER_`, `LOK_` pochodzą wprost z RCN (schemat warstwy `ms:lokale`). Pozostałe zostały wyliczone przez zespół.
 
 **W modelu** – ✅ cecha wejściowa w `src/modeling.py`, 🎯 zmienna celu.
@@ -27,7 +27,7 @@ Zbiór: `data/processed/warszawa_mieszkania_clean.csv` (87 191 × 46). Kolumny z
 | `NIER_CENA_BRUTTO` | float64 | Cena nieruchomości | PLN | RCN WFS | ❌ (przeciek celu) |
 | `NIER_VAT` | float64 | VAT nieruchomości | PLN, 89% braków | RCN WFS | ❌ |
 | `LOK_ID_LOKALU` | object | Identyfikator lokalu w ewidencji | – | RCN WFS | |
-| `LOK_LICZBA_IZB` | int64 | Liczba izb | 0–116 (zob. problemy w `jakosc_danych.md`) | RCN WFS | ✅ |
+| `LOK_LICZBA_IZB` | int64 | Liczba izb – wartość źródłowa, bez poprawek | 0–116 (zob. `jakosc_danych.md`) | RCN WFS | (przez `liczba_izb`) |
 | `LOK_NR_KOND` | float64 | Numer kondygnacji | −1 – 46, 0,6% braków | RCN WFS | ✅ |
 | `LOK_POW_UZYT` | float64 | Powierzchnia użytkowa | m², 12,4–344 | RCN WFS | ✅ |
 | `LOK_POW_PRZYN` | float64 | Powierzchnia pomieszczeń przynależnych | m², 78% braków | RCN WFS | |
@@ -52,6 +52,7 @@ Zbiór: `data/processed/warszawa_mieszkania_clean.csv` (87 191 × 46). Kolumny z
 | `lokali_w_akcie` | int64 | Liczba lokali w tym samym akcie | 1–16 | wyliczone | Wykrywanie pakietów (czyszczenie, krok 3) | |
 | `cena_lokalu` | float64 | Cena samego lokalu: `LOK_CENA_BRUTTO`, dla aktów jednolokalowych uzupełniona z `NIER_`/`TRAN_CENA_BRUTTO` | PLN, 89 142 – 10 458 000 | wyliczone | Cena całego aktu zawyża wartość lokalu | 🎯 cel |
 | `cena_m2` | float64 | `cena_lokalu / LOK_POW_UZYT` | PLN/m², 4 016 – 44 989 | wyliczone | Porównywalna miara ceny w EDA | ❌ (przeciek celu) |
+| `liczba_izb` | float64 | Liczba izb po poprawce: 0 izb lub mniej niż 8 m² na izbę → brak | 1–14, 2,1% braków | z `LOK_LICZBA_IZB` i `LOK_POW_UZYT` | Układ mieszkania ponad metraż; usunięcie błędnych wpisów | ✅ |
 | `rok`, `kwartal`, `miesiac` | int64 / object | Rok, kwartał (`2023Q1`), miesiąc (`2023-01`) z `DOK_DATA` | – | wyliczone | Trendy w EDA, podział trening/test | |
 | `czas` | int | Data aktu jako liczba dni (ordinal) – tworzona w `src/modeling.py` | dni | wyliczone | Trend cen w czasie (wzrost 2023→2024 o 18,7% r/r) | ✅ |
 | `rynek` | object | Rodzaj rynku – etykieta po polsku | `Rynek pierwotny`, `Rynek wtórny` | z `TRAN_RODZAJ_RYNKU` | Różnice cen pierwotny/wtórny (H3) | ✅ (one-hot) |

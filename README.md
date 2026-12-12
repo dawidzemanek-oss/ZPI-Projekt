@@ -23,40 +23,48 @@ Pełna koncepcja, hipotezy i kryterium sukcesu: [`docs/koncepcja.md`](docs/konce
 
 Wyniki na **niezależnym roku testowym 2025** (trening 2023–2024), `python src/modeling.py`:
 
-| Model | Cechy podstawowe – MAE | + lokalizacja i otoczenie – MAE | Zmiana |
-|---|---|---|---|
-| Baseline (mediana) | 308 762 zł | – | – |
-| Ridge | 180 388 zł | 180 595 zł | −0,1% |
-| Random Forest | 144 635 zł | **126 021 zł** (R² = 0,825) | **−12,9%** |
-| Gradient boosting | 141 796 zł | 126 428 zł (R² = 0,824) | −10,8% |
+| Model (MAE) | Cechy podstawowe | + położenie | + infrastruktura OSM | Zmiana łącznie |
+|---|---|---|---|---|
+| Baseline (mediana) | 308 762 zł | – | – | – |
+| Ridge | 177 236 zł | 178 251 zł | 177 539 zł | −0,2% (gorzej) |
+| Random Forest | 144 507 zł | 126 509 zł | 125 941 zł | 12,8% niższy błąd |
+| Gradient boosting | 141 079 zł | 125 574 zł | **125 135 zł** (R² = 0,826) | 11,3% niższy błąd |
 
-Dane o lokalizacji i otoczeniu obniżają błąd wyceny o 11–13% w modelach nieliniowych.
+Dokładniejsza lokalizacja obniża błąd wyceny modeli drzewiastych o 11–13%. Prawie cały zysk daje **samo położenie**
+(współrzędne i odległość od centrum); infrastruktura z OSM dodaje na danych z 2025 r. już tylko 0,3–0,4%.
+
+Eksperymenty (hipotezy, walidacja walk-forward, MLflow): [`docs/eksperymenty.md`](docs/eksperymenty.md).
+Raport midterm: [`reports/midterm/MT_raport_S.P.O.R.T.pdf`](reports/midterm/MT_raport_S.P.O.R.T.pdf).
 
 ## Struktura repozytorium
 
 ```
 data/
   raw/warszawa_mieszkania_full.csv        surowe dane RCN + OSM (89 738 rekordów, nie modyfikujemy)
-  processed/warszawa_mieszkania_clean.csv zbiór oczyszczony (87 191 rekordów)
+  processed/warszawa_mieszkania_clean.csv zbiór oczyszczony (87 191 rekordów; poza gitem – tworzy go src/preprocessing.py)
 docs/
   koncepcja.md          pytanie badawcze, hipotezy, kryterium sukcesu, historia zmian
   dane.md               źródła danych i plan pozyskania
   jakosc_danych.md      raport jakości danych (problemy i działania, [DONE])
   slownik_zmiennych.md  opis wszystkich kolumn i cech
+  eksperymenty.md       hipotezy, wyniki i wnioski z eksperymentów
 notebooks/
   01_pozyskanie_danych.ipynb  pobieranie RCN (WFS) i OSM, cechy przestrzenne
   02_czyszczenie_eda.ipynb    audyt, czyszczenie i analiza eksploracyjna
-  03_modelowanie.ipynb        baseline + 3 modele, porównanie wariantów cech
+  03_modelowanie.ipynb        baseline + 3 modele, porównanie trzech wariantów cech
 src/
+  pobieranie.py         pozyskanie danych z API (RCN, dzielnice, OSM)
   preprocessing.py      odtwarzalny pipeline czyszczenia (data/raw → data/processed)
   modeling.py           trening i ocena modeli → reports/wyniki_modeli.csv
+  eksperymenty.py       eksperymenty z hipotezami, zapis w MLflow → reports/eksperymenty_mlflow.csv
+  interpretacja.py      SHAP, błędy według dzielnic, test H3 → reports/interpretacja/
 reports/                raporty (midterm, końcowy) i wyniki modeli
 team-log/               notatki ze spotkań zespołu
 ```
 
 ## Jak uruchomić
 
-Wymagany Python ≥ 3.10.
+Wymagany Python ≥ 3.12 (wersje bibliotek są przypięte w `requirements.txt`).
 
 ```bash
 python -m venv .venv
@@ -65,7 +73,14 @@ pip install -r requirements.txt
 
 python src/preprocessing.py      # data/raw → data/processed (deterministyczne)
 python src/modeling.py           # metryki → reports/wyniki_modeli.csv
+python src/eksperymenty.py       # eksperymenty → MLflow (mlflow.db)
+python src/interpretacja.py      # SHAP i analizy → reports/interpretacja/
+
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # podgląd: http://localhost:5000
 ```
+
+**Najpierw uruchom `src/preprocessing.py`** – zbiór oczyszczony (~51 MB) nie jest wersjonowany, a korzystają z niego
+pozostałe skrypty i notebook 03.
 
 Notebooki uruchamiamy z katalogu `notebooks/` (ścieżki są względne). Notebook 01 pobiera dane od nowa
 z publicznych API – trwa długo i nie jest potrzebny do odtworzenia analizy, bo surowy wynik jest w `data/raw/`.
@@ -80,8 +95,8 @@ Szczegóły: [`docs/dane.md`](docs/dane.md).
 
 ## Narzędzia i organizacja
 
-- Python: pandas, NumPy, scikit-learn, GeoPandas, OSMnx, pyproj, matplotlib, seaborn; Jupyter / Google Colab / VS Code
+- Python: pandas, NumPy, scikit-learn, MLflow, SHAP, GeoPandas, OSMnx, pyproj, matplotlib, seaborn; Jupyter / Google Colab / VS Code
 - Repozytorium i wersjonowanie: GitHub; zadania: GitHub Issues
 - Komunikacja: Discord
 - Dokumentacja spotkań: [`team-log/`](team-log/)
-- Plan dalszy: MLflow (tracking eksperymentów), SHAP (interpretacja), Quarto (raporty PDF)
+- Tracking eksperymentów: MLflow (lokalnie); raporty PDF: Quarto

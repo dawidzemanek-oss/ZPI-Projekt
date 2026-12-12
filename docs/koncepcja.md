@@ -17,11 +17,11 @@ Odpowiedź ma pomóc w trafniejszej wycenie i w decyzji, za które cechy otoczen
 
 ## Hipotezy
 
-| # | Hipoteza | Jak weryfikujemy | Status (30.11.2026) |
+| # | Hipoteza | Jak weryfikujemy | Status (12.12.2026) |
 |---|---|---|---|
-| H1 | Dodanie cech lokalizacji i otoczenia obniża błąd predykcji ceny (MAE) na danych testowych. | Porównanie wariantu *podstawowego* i *rozszerzonego* dla tych samych algorytmów, test na roku 2025 (`src/modeling.py`). | **Potwierdzona dla modeli drzewiastych**: MAE −12,9% (Random Forest), −10,8% (Gradient boosting). Dla Ridge brak poprawy (−0,1%) – zależności są nieliniowe. |
+| H1 | Dodanie cech lokalizacji i otoczenia obniża błąd predykcji ceny (MAE) na danych testowych. | Porównanie wariantów *podstawowego*, *pośredniego* i *rozszerzonego* dla tych samych algorytmów, test na roku 2025 (`src/modeling.py`). | **Potwierdzona dla modeli drzewiastych**: błąd niższy o 12,8% (Random Forest) i 11,3% (Gradient boosting). Zysk daje **położenie** (12,5% i 11,0%); infrastruktura dodaje 0,3–0,4%. Dla Ridge brak poprawy – zależności są nieliniowe. |
 | H2 | Cena za m² maleje wraz z odległością od stacji metra i od centrum. | Korelacje Spearmana, mediany w strefach odległości od metra (notebook 02, sekcja 3.4). | **Potwierdzona**: r_s = −0,46 (metro), −0,49 (centrum); mediana 17 784 zł/m² do 500 m od metra vs 12 651 zł/m² powyżej 4 km. |
-| H3 | Ceny za m² na rynku pierwotnym i wtórnym istotnie się różnią, a różnica zależy od dzielnicy. | Porównanie median i rozkładów, różnice median w dzielnicach (notebook 02, sekcja 3.3). | **Potwierdzona opisowo**: mediana 14 125 zł/m² (pierwotny) vs 15 689 zł/m² (wtórny); różnica wynika m.in. z lokalizacji inwestycji deweloperskich na obrzeżach. Test statystyczny – do wykonania. |
+| H3 | Ceny za m² na rynku pierwotnym i wtórnym istotnie się różnią, a różnica zależy od dzielnicy. | Porównanie median i rozkładów, różnice median w dzielnicach (notebook 02, sekcja 3.3). | **Potwierdzona**: mediana 14 125 zł/m² (pierwotny) vs 15 689 zł/m² (wtórny); różnica wynika m.in. z lokalizacji inwestycji deweloperskich na obrzeżach. Test Manna–Whitneya w dzielnicach (korekta Holma): różnica istotna w 16 z 18, kierunek zależy od dzielnicy – od −3,4 tys. zł/m² (Wawer) do +5,9 tys. zł/m² (Śródmieście) dla rynku pierwotnego. |
 
 ## Kryterium sukcesu
 
@@ -44,10 +44,10 @@ Projekt uznajemy za udany, jeśli:
 | 20.11.2026 | Po EDA: cel predykcji = cena lokalu (`cena_lokalu`, z `LOK_CENA_BRUTTO`), nie cena całego aktu. | `TRAN_CENA_BRUTTO` w aktach wielolokalowych obejmuje garaże/komórki i inne lokale. |
 | 25.11.2026 | Pominięcie roku 2026 w modelowaniu; podział czasowy zamiast losowego. | Rok 2026 jest niepełny (dane do 08.2026); losowy podział dawałby przeciek informacji w czasie. |
 | 30.11.2026 | Korekta pipeline'u czyszczenia (deduplikacja po `gid`): zbiór 29 792 → 87 191 transakcji. | Zdublowane wiersze w kopii pliku z Colaba powodowały błędne odrzucenie transakcji jednolokalowych (szczegóły: `docs/jakosc_danych.md`). Wniosek z H1 się utrzymał. |
+| 12.12.2026 | Trzeci wariant cech (*pośredni*) oraz poprawka liczby izb. Doprecyzowanie wniosku z H1. | Uwaga z peer review Zespołu 3: porównanie dwóch wariantów nie rozdzielało efektu położenia i infrastruktury (`docs/eksperymenty.md`). |
 
 ## Dalszy plan (druga połowa projektu)
 
-- Wariant pośredni cech (podstawowe + same współrzędne), żeby oddzielić efekt **lokalizacji** od efektu **infrastruktury**.
-- Tracking eksperymentów w MLflow (Spotkanie 6), strojenie hiperparametrów, walidacja walk-forward.
-- Interpretacja: SHAP dla najlepszego modelu, mapy błędów wg dzielnic (Spotkanie 7).
+- ✅ 12.12: wariant pośredni, tracking w MLflow, walidacja walk-forward na kwartałach 2024 r., SHAP i błędy wg dzielnic.
+- Korekta trendu cen w czasie i strojenie hiperparametrów; stabilność wyników na kwartałach 2025 r. (Spotkanie 7).
 - Rekomendacja dla klienta i raport końcowy (Spotkanie 8).
