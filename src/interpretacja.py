@@ -15,6 +15,7 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "zpa"  # powtarzalne pliki SVG
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -85,7 +86,8 @@ def run() -> None:
               loc="lower right")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    fig.savefig(OUT / "shap_waznosc.svg"); plt.close(fig)
+    fig.savefig(OUT / "shap_waznosc.svg", metadata={"Date": None})
+    plt.close(fig)
 
     b = t.groupby("district").agg(n=("blad", "size"), MAE=("blad_abs", "mean"),
                                   MedAE=("blad_abs", "median"), sredni_blad=("blad", "mean"),

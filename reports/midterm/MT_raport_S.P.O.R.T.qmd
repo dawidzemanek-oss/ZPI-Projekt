@@ -130,13 +130,13 @@ wyceniają według poziomu z końca treningu. W 16 z 18 dzielnic model średnio 
 
 ## Eksploracja danych
 
-![Cena za m² według dzielnic: mediana (punkt) i rozstęp Q1–Q3; N – liczba transakcji. Najdroższe są Żoliborz, Śródmieście i Wola, najtańsze Wawer, Rembertów i Wesoła.](figures/dzielnice.pdf){width=68%}
+![Cena za m² według dzielnic: mediana (punkt) i rozstęp Q1–Q3; N – liczba transakcji. Najdroższe są Żoliborz, Śródmieście i Wola, najtańsze Wawer, Rembertów i Wesoła.](figures/dzielnice.pdf){width=60%}
 
-![Cena za m² w strefach odległości od najbliższej stacji metra: mediana (punkt), rozstęp Q1–Q3 i liczba transakcji. Mediana spada od 17,8 tys. zł/m² (< 500 m) do 12,7 tys. zł/m² (> 4 km).](figures/metro.pdf){width=68%}
+![Cena za m² w strefach odległości od najbliższej stacji metra: mediana (punkt), rozstęp Q1–Q3 i liczba transakcji. Mediana spada od 17,8 tys. zł/m² (< 500 m) do 12,7 tys. zł/m² (> 4 km).](figures/metro.pdf){width=60%}
 
-![Przestrzenny rozkład ceny za m². Skala kolorów obcięta do 5.–95. percentyla.](figures/mapa.png){width=62%}
+![Przestrzenny rozkład ceny za m². Skala kolorów obcięta do 5.–95. percentyla.](figures/mapa.png){width=54%}
 
-![Mediana ceny za m² w kwartałach według rodzaju rynku. Największy wzrost w 2024 r. (+18,7% r/r dla całego miasta). Pominięto 2026Q3 (dane do 4.08.2026); 2026Q2 jest niepełny.](figures/trend.pdf){width=68%}
+![Mediana ceny za m² w kwartałach według rodzaju rynku. Największy wzrost w 2024 r. (+18,7% r/r dla całego miasta). Pominięto 2026Q3 (dane do 4.08.2026); 2026Q2 jest niepełny.](figures/trend.pdf){width=60%}
 
 Rynek wtórny ma wyższą medianę ceny za m² (15,7 tys. zł) niż pierwotny (14,1 tys. zł) – nowe inwestycje
 powstają częściej w dzielnicach obrzeżnych (mediana odległości od centrum 7,4 km vs 5,9 km). Wewnątrz dzielnic różnica
@@ -161,7 +161,7 @@ Ursynów i Praga Północ.
 
 *Tabela:* wyniki na zbiorze testowym (transakcje z 2025 r.). Źródło: `reports/wyniki_modeli.csv`.
 
-![MAE modeli dla trzech wariantów cech na tle baseline'u.](figures/mae.pdf){width=68%}
+![MAE modeli dla trzech wariantów cech na tle baseline'u.](figures/mae.pdf){width=60%}
 
 Cechy lokalizacji i otoczenia obniżają MAE łącznie o 12,8% (Random Forest) i 11,3% (Gradient boosting). Wariant
 pośredni pokazuje, skąd bierze się zysk: samo położenie daje 12,5% i 11,0%, a infrastruktura z OSM dodatkowo tylko
