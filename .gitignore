@@ -30,3 +30,11 @@ data/raw/warszawa_mieszkania_2023_2026.csv
 data/raw/warszawa_mieszkania_geo.csv
 data/raw/warszawa_mieszkania_dzielnice.csv
 data/raw/warszawa_mieszkania_osm.csv
+
+# MLflow (lokalna baza przebiegów; zestawienie w reports/eksperymenty_mlflow.csv)
+mlflow.db*
+mlruns/
+mlartifacts/
+
+# Zbiór oczyszczony (~51 MB) – odtwarzany komendą: python src/preprocessing.py
+data/processed/*.csv

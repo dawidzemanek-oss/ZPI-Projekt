@@ -30,6 +30,7 @@ COLS_TO_DROP = ["SERWIS_RCN", "NIER_POW_GRUNTU", "NIER_OPIS", "LOK_INFO", "TERYT
 POW_MIN, POW_MAX = 12.0, 350.0          # m²
 CENA_MIN = 80_000.0                     # PLN
 CENA_M2_MIN, CENA_M2_MAX = 4_000.0, 45_000.0  # PLN/m²
+M2_NA_IZBE_MIN = 8.0                    # m² na izbę; mniej = błędna liczba izb
 
 
 def load_raw(path: Path = RAW) -> pd.DataFrame:
@@ -102,9 +103,22 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return d.copy(), pd.DataFrame(log)
 
 
+def fix_rooms(df: pd.DataFrame) -> pd.Series:
+    """Liczba izb z wartościami niewiarygodnymi zamienionymi na brak (NaN).
+
+    Brak = 0 izb (kod braku danych) albo mniej niż M2_NA_IZBE_MIN m² na izbę
+    (np. 116 izb w lokalu 55,6 m²). Próg względem metrażu zamiast stałego „> 10 izb”,
+    bo 11 izb przy 303 m² jest możliwe, a 8 izb przy 35 m² nie.
+    """
+    izby = pd.to_numeric(df["LOK_LICZBA_IZB"], errors="coerce")
+    ok = (izby > 0) & (df["LOK_POW_UZYT"] / izby.where(izby > 0) >= M2_NA_IZBE_MIN)
+    return izby.where(ok)
+
+
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     """Usunięcie kolumn pustych/stałych i dodanie zmiennych pomocniczych (docs/slownik_zmiennych.md)."""
     df = df.drop(columns=[c for c in COLS_TO_DROP if c in df.columns]).copy()
+    df["liczba_izb"] = fix_rooms(df)
     df["rok"] = df["DOK_DATA"].dt.year
     df["kwartal"] = df["DOK_DATA"].dt.to_period("Q").astype(str)
     df["miesiac"] = df["DOK_DATA"].dt.to_period("M").astype(str)

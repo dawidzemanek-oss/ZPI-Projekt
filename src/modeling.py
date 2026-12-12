@@ -4,10 +4,13 @@ Schemat walidacji (ustalony przed oceną modeli):
   * trening: transakcje z lat 2023–2024, test: cały rok 2025 (podział czasowy,
     bez losowego mieszania, aby nie przewidywać przeszłości na podstawie przyszłości),
   * rok 2026 pominięty jako niepełny,
-  * metryki: MAE, RMSE, R² oraz MAPE.
+  * metryki: MAE, RMSE, R², MAPE oraz MedAE (mediana błędu, odporna na skośny rozkład cen).
 
-Porównujemy dwa warianty cech (podstawowy vs rozszerzony o lokalizację
-i infrastrukturę z OSM) dla baseline'u (mediana) i trzech modeli.
+Porównujemy trzy warianty cech:
+  * Podstawowy  – parametry lokalu, dzielnica, rodzaj rynku,
+  * Pośredni    – podstawowy + dokładne położenie (współrzędne, odległość od centrum),
+  * Rozszerzony – pośredni + infrastruktura z OSM (metro, sklepy, parki, szkoły, przystanki).
+Różnica Pośredni–Podstawowy to efekt położenia, a Rozszerzony–Pośredni to efekt infrastruktury.
 
 Uruchomienie (z katalogu głównego repozytorium, po src/preprocessing.py):
     python src/modeling.py
@@ -26,7 +29,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegresso
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import (mean_absolute_error, mean_absolute_percentage_error,
-                             mean_squared_error, r2_score)
+                             mean_squared_error, median_absolute_error, r2_score)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -36,11 +39,13 @@ OUT = ROOT / "reports" / "wyniki_modeli.csv"
 RANDOM_STATE = 42
 
 TARGET = "cena_lokalu"
-PODSTAWOWE = ["LOK_POW_UZYT", "LOK_LICZBA_IZB", "LOK_NR_KOND", "czas"]
-OKOLICA = ["latitude", "longitude", "distance_center_km", "distance_metro_m",
-           "shops_500m", "parks_1000m", "schools_1000m", "bus_stops_500m"]
+PODSTAWOWE = ["LOK_POW_UZYT", "liczba_izb", "LOK_NR_KOND", "czas"]
+POLOZENIE = ["latitude", "longitude", "distance_center_km"]
+INFRASTRUKTURA = ["distance_metro_m", "shops_500m", "parks_1000m", "schools_1000m", "bus_stops_500m"]
 KATEGORIE = ["district", "rynek"]
-WARIANTY = {"Podstawowy": PODSTAWOWE, "Rozszerzony": PODSTAWOWE + OKOLICA}
+WARIANTY = {"Podstawowy": PODSTAWOWE,
+            "Pośredni": PODSTAWOWE + POLOZENIE,
+            "Rozszerzony": PODSTAWOWE + POLOZENIE + INFRASTRUKTURA}
 
 MODELE = {
     "Ridge": Ridge(),
@@ -60,7 +65,7 @@ def prepare(path: Path = DATA) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     poprawna = dzielnica.notna() & dzielnica.ne("") & ~dzielnica.str.fullmatch(r"\d+")
     dane = dane.loc[poprawna].copy()
     dane["czas"] = daty.loc[dane.index].map(pd.Timestamp.toordinal)
-    for kol in PODSTAWOWE + OKOLICA:
+    for kol in WARIANTY["Rozszerzony"] + ["LOK_LICZBA_IZB"]:
         dane[kol] = pd.to_numeric(dane[kol], errors="coerce")
     rok = daty.loc[dane.index].dt.year
     return dane, rok.isin([2023, 2024]), rok.eq(2025)
@@ -70,7 +75,8 @@ def metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict:
     return {"MAE (zł)": mean_absolute_error(y_true, y_pred),
             "RMSE (zł)": float(np.sqrt(mean_squared_error(y_true, y_pred))),
             "R²": r2_score(y_true, y_pred),
-            "MAPE (%)": 100 * mean_absolute_percentage_error(y_true, y_pred)}
+            "MAPE (%)": 100 * mean_absolute_percentage_error(y_true, y_pred),
+            "MedAE (zł)": median_absolute_error(y_true, y_pred)}
 
 
 def preprocessor(liczbowe: list[str]) -> ColumnTransformer:
@@ -79,6 +85,12 @@ def preprocessor(liczbowe: list[str]) -> ColumnTransformer:
         ("liczby", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), liczbowe),
         ("kategorie", OneHotEncoder(handle_unknown="ignore", sparse_output=False), KATEGORIE),
     ])
+
+
+def fit_pipeline(dane: pd.DataFrame, maska: pd.Series, liczbowe: list[str], model):
+    """Preprocessing + model dopasowane wyłącznie na wierszach wskazanych maską."""
+    pipe = make_pipeline(preprocessor(liczbowe), clone(model))
+    return pipe.fit(dane.loc[maska, liczbowe + KATEGORIE], dane.loc[maska, TARGET])
 
 
 def run(path: Path = DATA, out: Path = OUT) -> pd.DataFrame:
@@ -91,19 +103,21 @@ def run(path: Path = DATA, out: Path = OUT) -> pd.DataFrame:
     for wariant, liczbowe in WARIANTY.items():
         kolumny = liczbowe + KATEGORIE
         for nazwa, model in MODELE.items():
-            pipe = make_pipeline(preprocessor(liczbowe), clone(model))
-            pipe.fit(dane.loc[trening, kolumny], y_train)
+            pipe = fit_pipeline(dane, trening, liczbowe, model)
             wyniki.append({"Model": nazwa, "Wariant": wariant,
                            **metrics(y_test, pipe.predict(dane.loc[test, kolumny]))})
 
     tabela = pd.DataFrame(wyniki)
     out.parent.mkdir(parents=True, exist_ok=True)
     tabela.round(3).to_csv(out, index=False)
-    print(tabela.round({"MAE (zł)": 0, "RMSE (zł)": 0, "R²": 3, "MAPE (%)": 1}).to_string(index=False))
+    print(tabela.round({"MAE (zł)": 0, "RMSE (zł)": 0, "R²": 3, "MAPE (%)": 1, "MedAE (zł)": 0}).to_string(index=False))
 
     mae = tabela[tabela["Wariant"] != "—"].pivot(index="Model", columns="Wariant", values="MAE (zł)")
-    zmiana = 100 * (mae["Podstawowy"] - mae["Rozszerzony"]) / mae["Podstawowy"]
-    print("\nSpadek MAE po dodaniu cech lokalizacji i otoczenia (%):")
+    zmiana = pd.DataFrame({
+        "położenie": 100 * (1 - mae["Pośredni"] / mae["Podstawowy"]),
+        "infrastruktura": 100 * (1 - mae["Rozszerzony"] / mae["Pośredni"]),
+        "razem": 100 * (1 - mae["Rozszerzony"] / mae["Podstawowy"])})
+    print("\nSpadek MAE po dodaniu cech (%):")
     print(zmiana.round(1).to_string())
     return tabela
 
