@@ -1,16 +1,25 @@
-# Analiza i modelowanie (src/, notebooki 02–03)
-pandas>=2.2
-numpy>=1.26
-scikit-learn>=1.5
-matplotlib>=3.8
-seaborn>=0.13
+# Wersje przypięte do środowiska, w którym policzono wyniki z 12.12.2026 (Python 3.14; wymagany >= 3.12).
+# Inne wersje scikit-learn zmieniają metryki modeli drzewiastych o ułamki procenta.
 
-# Pozyskanie danych i cechy przestrzenne (notebook 01)
-requests>=2.31
-pyproj>=3.6
-geopandas>=0.14
-shapely>=2.0
-osmnx>=1.9
+# Analiza i modelowanie (src/, notebooki 02–03)
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+matplotlib==3.11.2
+pillow==13.0.0
+seaborn==0.13.2
+
+# Tracking eksperymentów i interpretacja
+mlflow==3.18.1
+shap==0.54.1
+
+# Pozyskanie danych i cechy przestrzenne (src/pobieranie.py, notebook 01)
+requests==2.34.2
+pyproj==3.8.0
+geopandas==1.2.1
+shapely==2.2.0
+osmnx==2.2.0
 
 # Notebooki
-jupyter
+jupyter==1.1.1
