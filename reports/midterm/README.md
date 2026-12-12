@@ -1,21 +1,20 @@
 # Raport midterm – S.P.O.R.T.
 
-Źródło raportu: `MT_raport_S.P.O.R.T.qmd` (Quarto). Wykresy (SVG + PDF, wektorowe) w `figures/`
-generuje `wykresy.py` z danych w repozytorium.
+- Gotowy raport: `MT_raport_S.P.O.R.T.pdf`
+- Źródło: `MT_raport_S.P.O.R.T.qmd` (Quarto). Wykresy w `figures/` (wektorowe SVG i PDF, mapa jako PNG)
+  generuje `wykresy.py` z danych w repozytorium.
 
 ## Jak wygenerować PDF
 
-Wymagane: [Quarto](https://quarto.org/docs/get-started/) i TinyTeX (`quarto install tinytex`).
+Wymagane tylko [Quarto](https://quarto.org/docs/get-started/) – PDF powstaje przez wbudowany w nie Typst,
+instalacja LaTeX-a nie jest potrzebna.
 
 ```bash
 # z katalogu głównego repozytorium
 python src/preprocessing.py
 python src/modeling.py
 python reports/midterm/wykresy.py
-quarto render reports/midterm/MT_raport_S.P.O.R.T.qmd --to pdf
+quarto render reports/midterm/MT_raport_S.P.O.R.T.qmd
 ```
 
-Wynik: `reports/midterm/MT_raport_S.P.O.R.T.pdf`. Do Classroom plik zgodnie z poleceniem:
-`MT_raport_S.P.O.R.T..pdf` (wzorzec `MT_raport_[nazwa_zespolu].pdf`).
-
-**Przed złożeniem:** uzupełnić sekcję 7 (podział pracy – kto napisał które sekcje).
+Tabela wyników w raporcie jest przepisana z `reports/wyniki_modeli.csv` – po zmianie modeli trzeba ją zaktualizować.
